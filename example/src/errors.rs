@@ -1,26 +1,26 @@
 
-use failure::Fail;
+use thiserror::Error;
 
 
 
 pub type AppResult<T> = Result<T, AppError>;
 
 
-#[derive(Fail, Debug)]
+#[derive(Error, Debug)]
 pub enum AppError {
-    #[fail(display = "APNG Error: {}", 0)]
+    #[error("APNG Error: {0}")]
     Apng(apng_encoder::ApngError),
-    #[fail(display = "Image error: {}", 0)]
+    #[error("Image error: {0}")]
     Image(image::ImageError),
-    #[fail(display = "Not a integer: {}", 0)]
+    #[error("Not a integer: {0}")]
     Int(std::num::ParseIntError),
-    #[fail(display = "Intermingling color type")]
+    #[error("Intermingling color type")]
     InterminglingColorType,
-    #[fail(display = "IO error: {}", 0)]
+    #[error("IO error: {0}")]
     Io(std::io::Error),
-    #[fail(display = "Not enough argument")]
+    #[error("Not enough argument")]
     NotEnoughArgument,
-    #[fail(display = "Unsupport color type")]
+    #[error("Unsupport color type")]
     UnsupportedColor,
 }
 

@@ -1,5 +1,5 @@
 
-use failure::Fail;
+use thiserror::Error;
 use std::io::Error as IOError;
 
 
@@ -7,29 +7,29 @@ pub type ApngResult<T> = Result<T, ApngError>;
 
 
 
-#[derive(Fail, Debug)]
+#[derive(Error, Debug)]
 pub enum ApngError {
-    #[fail(display = "Write a default image at first")]
+    #[error("Write a default image at first")]
     DefaultImageNotAtFirst,
-    #[fail(display = "Invalid argument")]
+    #[error("Invalid argument")]
     InvalidArgument,
-    #[fail(display = "Invalid color")]
+    #[error("Invalid color")]
     InvalidColor,
-    #[fail(display = "Invalid default image size or offset")]
+    #[error("Invalid default image size or offset")]
     InvalidDefaultImageRectangle,
-    #[fail(display = "IO error: {}", 0)]
+    #[error("IO error: {0}")]
     Io(IOError),
-    #[fail(display = "Default image already exists")]
+    #[error("Default image already exists")]
     MulitiDefaultImage,
-    #[fail(display = "Not enough frames: expected={}, actual={}", 0, 1)]
+    #[error("Not enough frames: expected={0}, actual={1}")]
     NotEnoughFrames(usize, usize),
-    #[fail(display = "Not enough argument")]
+    #[error("Not enough argument")]
     NotEnoughArgument,
-    #[fail(display = "Too large image")]
+    #[error("Too large image")]
     TooLargeImage,
-    #[fail(display = "Too many frames: expected={}, actual={}", 0, 1)]
+    #[error("Too many frames: expected={0}, actual={1}")]
     TooManyFrames(usize, usize),
-    #[fail(display = "Too small image")]
+    #[error("Too small image")]
     TooSmallImage,
 }
 

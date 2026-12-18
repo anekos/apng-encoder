@@ -2,7 +2,7 @@ use std::fs::{create_dir, File};
 use std::io::Write;
 
 use image::ImageDecoder;
-use image::png::PNGDecoder;
+use image::codecs::png::PngDecoder;
 use rand::prelude::*;
 
 use apng_encoder::{Encoder, Filter};
@@ -22,17 +22,19 @@ const FOUR: [u8;12] = [
 
 
 fn load_source(filepath: &str) -> (Meta, Vec<u8>) {
-    let source_file = File::open(filepath).unwrap();
-    let decoder = PNGDecoder::new(source_file).unwrap();
+    let source_file = std::io::BufReader::new(File::open(filepath).unwrap());
+    let decoder = PngDecoder::new(source_file).unwrap();
     let (width, height) = decoder.dimensions();
     let meta = Meta {
-        width: width as u32,
-        height: height as u32,
+        width,
+        height,
         color: Color::RGB(8),
         frames: 0,
         plays: None, // Infinite loop
     };
-    (meta, decoder.read_image().unwrap())
+    let mut buffer = vec![0; decoder.total_bytes() as usize];
+    decoder.read_image(&mut buffer).unwrap();
+    (meta, buffer)
 }
 
 
@@ -283,13 +285,13 @@ fn test_generate_shida() {
     fn f(rng: &mut ThreadRng, buffer: &mut [u8], k: i64, x: f64, y: f64) {
         if 0 <= k {
             f(rng, buffer, k - 1,  w1x(x, y), w1y(x, y));
-            if rng.gen::<f64>() <= 0.3 {
+            if rng.random::<f64>() <= 0.3 {
                 f(rng, buffer, k - 1, w2x(x, y), w2y(x, y));
             }
-            if rng.gen::<f64>() <= 0.3 {
+            if rng.random::<f64>() <= 0.3 {
                 f(rng, buffer, k - 1, w3x(x, y), w3y(x, y));
             }
-            if rng.gen::<f64>() <= 0.3 {
+            if rng.random::<f64>() <= 0.3 {
                 f(rng, buffer, k - 1, w4x(x, y), w4y(x, y));
             }
         } else {
@@ -303,7 +305,7 @@ fn test_generate_shida() {
         }
     }
 
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     let mut file = create_file("shida.png");
     let frames = 3;

@@ -4,7 +4,6 @@ use std::fs::{File, OpenOptions};
 use std::io::{stdout, BufWriter, Read, Write};
 use std::process::exit;
 
-use failure::Fail;
 use image::GenericImageView;
 
 use apng_encoder::{Color, Delay, Frame, Meta};
@@ -58,11 +57,11 @@ struct Offset {
 
 fn main() {
     if let Err(err) = app() {
-        let mut fail: &dyn Fail = &err;
         let mut message = err.to_string();
-        while let Some(cause) = fail.cause() {
+        let mut source = std::error::Error::source(&err);
+        while let Some(cause) = source {
             message.push_str(&format!("\n\tcaused by: {}", cause));
-            fail = cause;
+            source = cause.source();
         }
         eprintln!("{}\n", message);
         print_usage();
@@ -188,25 +187,45 @@ fn from_color_type(color_type: image::ColorType) -> AppResult<Color> {
     use image::ColorType::*;
 
     let result = match color_type {
-        Gray(bits) => Color::Grayscale(bits),
-        RGB(bits) => Color::RGB(bits),
-        GrayA(bits) => Color::GrayscaleA(bits),
-        RGBA(bits) => Color::RGBA(bits),
-        BGR(_) | BGRA(_) | Palette(_) => return Err(AppError::UnsupportedColor)?,
+        L8 => Color::Grayscale(8),
+        L16 => Color::Grayscale(16),
+        Rgb8 => Color::RGB(8),
+        Rgb16 => Color::RGB(16),
+        La8 => Color::GrayscaleA(8),
+        La16 => Color::GrayscaleA(16),
+        Rgba8 => Color::RGBA(8),
+        Rgba16 => Color::RGBA(16),
+        _ => return Err(AppError::UnsupportedColor),
     };
 
     Ok(result)
 }
 
 
+fn to_be_bytes(samples: &[u16]) -> Vec<u8> {
+    samples.iter().flat_map(|it| it.to_be_bytes()).collect()
+}
+
+
 fn load_image(filepath: &str) -> AppResult<Image> {
-    let mut file = File::open(&filepath)?;
+    use image::ColorType::*;
+
+    let mut file = File::open(filepath)?;
     let mut buffer = vec![];
     file.read_to_end(&mut buffer)?;
     let image = image::load_from_memory(&buffer)?;
     let (width, height) = image.dimensions();
-    let color = from_color_type(image.color())?;
-    Ok(Image { width, color, data: image.raw_pixels(), height})
+    let color_type = image.color();
+    let color = from_color_type(color_type)?;
+    // PNG stores 16-bit samples in big-endian order
+    let data = match color_type {
+        L16 => to_be_bytes(image.into_luma16().as_raw()),
+        La16 => to_be_bytes(image.into_luma_alpha16().as_raw()),
+        Rgb16 => to_be_bytes(image.into_rgb16().as_raw()),
+        Rgba16 => to_be_bytes(image.into_rgba16().as_raw()),
+        _ => image.into_bytes(),
+    };
+    Ok(Image { width, color, data, height })
 }
 
 

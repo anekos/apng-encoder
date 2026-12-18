@@ -10,5 +10,5 @@ name = "apngc"
 
 [dependencies]
 apng-encoder = { path = "../" }
-failure = "*"
-image = "0.21"
+thiserror = "2"
+image = "0.25"
