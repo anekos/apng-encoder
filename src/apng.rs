@@ -45,15 +45,17 @@ pub struct Delay {
     pub denominator: u16,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum DisposeOperator {
+    #[default]
     None = 0,
     Background = 1,
     Previous = 2,
 }
 
-#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+#[derive(Clone, Copy, Debug, Default, Eq, PartialEq)]
 pub enum BlendOperator {
+    #[default]
     Source = 0,
     Over = 1,
 }
@@ -88,18 +90,5 @@ impl Color {
 impl Delay {
     pub fn new(numerator: u16, denominator: u16) -> Self {
         Delay { numerator, denominator }
-    }
-}
-
-
-impl Default for DisposeOperator {
-    fn default() -> Self {
-        DisposeOperator::None
-    }
-}
-
-impl Default for BlendOperator {
-    fn default() -> Self {
-        BlendOperator::Source
     }
 }

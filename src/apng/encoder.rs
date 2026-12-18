@@ -182,7 +182,7 @@ impl<'a, F: io::Write> Encoder<'a, F> {
     }
 
     fn make_image_data(&mut self, image_data: &[u8], row_stride: Option<usize>, buffer: &mut Vec<u8>, rect: Rectangle, filter: Option<Filter>) -> ApngResult<()> {
-        let row_stride = self.compute_row_stride(&image_data, row_stride, rect)?;
+        let row_stride = self.compute_row_stride(image_data, row_stride, rect)?;
         let mut e = ZlibEncoder::new(buffer, Compression::best());
         let pixel_bytes = self.meta.color.pixel_bytes();
         let filter = filter.map(Ok).unwrap_or_else(|| infer_best_filter(image_data, row_stride, pixel_bytes))?;
@@ -241,7 +241,7 @@ impl<'a, F: io::Write> Encoder<'a, F> {
         let mut crc = Crc::new();
         crc.update(&chunk_type);
         crc.update(chunk_data);
-        self.writer.write_u32::<BigEndian>(crc.sum() as u32)?;
+        self.writer.write_u32::<BigEndian>(crc.sum())?;
         Ok(())
     }
 
@@ -343,7 +343,7 @@ fn filter_up<E: Write>(image_data: &[u8], row_stride: usize, _pixel_bytes: usize
     let mut buffer = vec![0; row_stride];
 
     e.write_all(&[0x02])?;
-    e.write_all(&lines[0])?;
+    e.write_all(lines[0])?;
 
     for line in lines.windows(2) {
         e.write_all(&[0x02])?;
